@@ -137,7 +137,7 @@ function view(name) {
 }
 async function ask(vote) { // 표를 주면 저장한 뒤에, 안 주면 바로 집계를 받는다
   // 구글 계정이 여러 개 로그인되어 있으면 웹 앱이 열리지 않으므로 로그인 정보를 보내지 않는다
-  const res = await fetch(VOTE_URL, {credentials: 'omit', signal: AbortSignal.timeout(40000), ...(vote && {method: 'POST', body: JSON.stringify(vote)})});
+  const res = await fetch(VOTE_URL, {credentials: 'omit', signal: AbortSignal.timeout?.(40000), ...(vote && {method: 'POST', body: JSON.stringify(vote)})});
   const r = await res.json();
   if (r.error) throw new Error(r.error);
   return r;
@@ -170,9 +170,10 @@ cards('n', shuffle(NAMES).map(([n, desc]) => [n, n, desc])); // 앞자리 후보
 cards('d', DOMAINS.map(([s, n]) => [s, s, n]).sort((a, b) => a[0] < b[0] ? -1 : 1)); // 찾기 쉽게 알파벳 순으로 둔다
 $('intro').textContent = `이름과 도메인을 각각 1개 이상, ${MAX}개까지 고를 수 있습니다. 이름 순서는 열 때마다 바뀝니다. 제출한 뒤에는 바꿀 수 없습니다.`;
 refresh();
-if (location.hash === '#result') { // 투표하지 않고 결과만 보는 주소
+addEventListener('hashchange', () => location.reload()); // 설문을 열어 둔 탭에서 결과 주소로 가도 화면이 바뀌게 한다
+if (location.hash === '#result' || new URLSearchParams(location.search).has('result')) { // 투표하지 않고 결과만 보는 주소. 메신저가 # 뒤를 자를 수 있어 ?result도 받는다
   view('busy');
-  ask().then(r => showResult('투표 결과', r), () => { view('result'); $('title').textContent = '결과를 불러오지 못했습니다'; $('intro').textContent = '잠시 뒤 새로고침해 주세요.'; $('result').hidden = true; $('title').focus(); });
+  ask().then(r => showResult('투표 결과', r), err => { view('result'); $('title').textContent = '결과를 불러오지 못했습니다'; $('intro').textContent = `잠시 뒤 새로고침해 주세요. (${err.message})`; $('result').hidden = true; $('title').focus(); });
 } else view('form');
 </script>
 </body>
